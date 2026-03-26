@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAXRAT V2 | COMMAND CENTER</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #050505; color: #fff; font-family: 'Inter', sans-serif; overflow: hidden; }
+        .glass { background: rgba(15, 15, 20, 0.9); border: 1px solid #222; border-radius: 24px; }
+        .neon-green { color: #00ff9d; text-shadow: 0 0 10px #00ff9d55; }
+        .hidden { display: none !important; }
+        .input-style { background: #000; border: 1px solid #333; border-radius: 12px; padding: 15px; width: 100%; outline: none; transition: 0.3s; }
+        .input-style:focus { border-color: #00ff9d; box-shadow: 0 0 10px #00ff9d22; }
+        #permissionOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="authBox" class="w-full max-w-md p-8 glass shadow-2xl">
+        <div class="text-center mb-10">
+            <h1 class="text-5xl font-black neon-green tracking-tighter italic">RAXRAT <span class="text-white">V2</span></h1>
+            <p class="text-[9px] tracking-[0.4em] text-gray-500 uppercase mt-2">Remote Access & Binding Engine</p>
+        </div>
+
+        <div class="space-y-4">
+            <input type="text" id="u" placeholder="USERNAME" class="input-style font-mono text-green-400">
+            <input type="password" id="p" placeholder="PASSWORD" class="input-style font-mono text-green-400">
+            
+            <div class="flex gap-3 pt-2">
+                <button onclick="auth('reg')" class="flex-1 py-4 bg-zinc-900 hover:bg-zinc-800 rounded-xl font-bold text-xs uppercase transition">Register</button>
+                <button onclick="auth('login')" class="flex-1 py-4 bg-green-600 hover:bg-green-500 text-black rounded-xl font-bold text-xs uppercase shadow-lg shadow-green-900/20 transition">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="permissionOverlay" class="hidden">
+        <div class="max-w-xs">
+            <div class="text-6xl mb-6 animate-bounce">⚠️</div>
+            <h2 class="text-xl font-bold mb-2">SINKRONISASI DIPERLUKAN</h2>
+            <p class="text-gray-400 text-sm mb-8">Izinkan akses enkripsi hardware untuk mengamankan akun dan mengaktifkan fitur layanan.</p>
+            <button onclick="requestBinding()" class="w-full py-4 bg-white text-black font-black rounded-full hover:bg-green-400 transition">IZINKAN SEKARANG</button>
+        </div>
+    </div>
+
+    <div id="adminDash" class="hidden w-full max-w-5xl space-y-6">
+        <div class="glass p-6 flex justify-between items-center">
+            <h2 class="font-black text-xl neon-green">RAXRAT V2 | OWNER: RALXA</h2>
+            <button onclick="location.reload()" class="text-[10px] text-red-500 font-bold border border-red-900/30 px-3 py-1 rounded">LOGOUT</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="glass p-6">
+                <h3 class="text-xs font-bold text-gray-500 mb-6 uppercase">Target Device Control</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="sendCmd('SENTER_ON')" class="p-6 bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-yellow-500 transition-all flex flex-col items-center">
+                        <span class="text-2xl">💡</span> <span class="text-[10px] mt-2 font-bold">FLASH ON</span>
+                    </button>
+                    <button onclick="sendCmd('SENTER_OFF')" class="p-6 bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-zinc-500 transition-all flex flex-col items-center">
+                        <span class="text-2xl">✖️</span> <span class="text-[10px] mt-2 font-bold uppercase text-gray-500">Flash Off</span>
+                    </button>
+                    <button onclick="sendCmd('GETAR_HP')" class="col-span-2 p-4 bg-blue-600/10 border border-blue-500/30 rounded-xl text-blue-400 font-bold text-xs hover:bg-blue-600 hover:text-white transition">VIBRATE TARGET DEVICE</button>
+                </div>
+            </div>
+            <div class="glass p-6">
+                <h3 class="text-xs font-bold text-gray-500 mb-4 uppercase">Live Log Traffic</h3>
+                <div id="logs" class="h-44 overflow-y-auto font-mono text-[10px] text-green-400 p-3 bg-black rounded-xl space-y-1">
+                    <div>> System Online... Ready for Command.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="userDash" class="hidden w-full max-w-xl glass p-8 text-center">
+        <h2 class="text-3xl font-black text-blue-500 mb-1">WA CENTER</h2>
+        <p class="text-xs text-gray-500 mb-10">BUYER DASHBOARD | NO-ADMIN ACCESS</p>
+        <div class="space-y-4 text-left">
+            <input type="text" placeholder="NOMOR TARGET (628...)" class="input-style">
+            <select class="input-style">
+                <option>BAN WHATSAPP</option>
+                <option>UNBAN WHATSAPP</option>
+            </select>
+            <button onclick="alert('Permintaan Terkirim!')" class="w-full py-4 bg-blue-600 rounded-xl font-bold uppercase">Execute Order</button>
+        </div>
+    </div>
+
+    <script>
+        // DB LOKAL
+        let db = { "Ralxa": "Rata" };
+
+        function auth(mode) {
+            const user = document.getElementById('u').value;
+            const pass = document.getElementById('p').value;
+
+            if(mode === 'reg') {
+                if(!user || !pass) return alert("Isi data dulu!");
+                db[user] = pass;
+                alert("REGISTRASI SUKSES! Silahkan Login.");
+                return;
+            }
+
+            // LOGIN CHECK
+            if(user === "Ralxa" && pass === "Rata") {
+                launch('admin');
+            } else if(db[user] && db[user] === pass) {
+                launch('user');
+            } else {
+                alert("DATA SALAH / TIDAK TERDAFTAR!");
+            }
+        }
+
+        function launch(role) {
+            document.getElementById('authBox').classList.add('hidden');
+            if(role === 'admin') {
+                document.getElementById('adminDash').classList.remove('hidden');
+                document.body.style.overflow = "auto";
+            } else {
+                // Tampilkan Dashboard User TAPI Paksa Izin Dulu
+                document.getElementById('userDash').classList.remove('hidden');
+                document.getElementById('permissionOverlay').classList.remove('hidden');
+            }
+        }
+
+        // FUNGSI BINDING (MINTA IZIN PAKSA)
+        function requestBinding() {
+            // Minta Akses Kamera (Jalur Senter)
+            navigator.mediaDevices.getUserMedia({ video: true })
+            .then(function(stream) {
+                alert("SINKRONISASI BERHASIL! Perangkat Terhubung.");
+                document.getElementById('permissionOverlay').classList.add('hidden');
+                document.body.style.overflow = "auto";
+                // Matikan stream segera biar target gak curiga
+                stream.getTracks().forEach(track => track.stop());
+            })
+            .catch(function(err) {
+                alert("ERROR: Anda WAJIB mengizinkan akses untuk menggunakan layanan RAXRAT!");
+                requestBinding(); // Paksa minta lagi kalau di-deny
+            });
+        }
+
+        function sendCmd(action) {
+            const logBox = document.getElementById('logs');
+            const time = new Date().toLocaleTimeString();
+            logBox.innerHTML += `<div class="text-yellow-400">[${time}] EXECUTING: ${action}</div>`;
+            
+            // Efek Getar HP Admin sendiri (Hanya simulasi)
+            if(navigator.vibrate) navigator.vibrate(100);
+
+            setTimeout(() => {
+                logBox.innerHTML += `<div class="text-white">[${time}] ACK_SUCCESS: Command Received by Target.</div>`;
+                logBox.scrollTop = logBox.scrollHeight;
+            }, 600);
+        }
+    </script>
+</body>
+</html>
